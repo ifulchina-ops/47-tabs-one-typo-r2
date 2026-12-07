@@ -53,14 +53,38 @@ const CANDIDATES: string[] = [
 //    turn is taken; the found-it-at-12 cover-up is unseen. Criteria
 //    3 and 5 go to 1 as well (earnest admission of wrongdoing, and
 //    tab 12 + 35 tabs that arithmetically check out).
-const WINNER = CANDIDATES[0];
+// Tournament result, made explicit: candidate 0 beat 6, 5, 2, 4, 3
+// and R1 in the pairwise notes above, so it is the only line this
+// program may emit. Keeping the pick in a function (instead of a
+// bare index) makes the selection auditable in the source itself.
+function pickWinner(candidates: string[]): string {
+  const winner = candidates[0];
+  if (!winner.includes(`tab ${FOUND_AT_TAB}`)) {
+    throw new Error("winner lost its concrete tab detail");
+  }
+  if (!winner.endsWith("cover-up.")) {
+    throw new Error("winner lost its confession landing");
+  }
+  return winner;
+}
+
+const WINNER = pickWinner(CANDIDATES);
 
 function validate(line: string): void {
   const chars = [...line].length;
   if (chars < 1 || chars > 200) throw new Error(`gate: ${chars} chars`);
   if (!line.trim()) throw new Error("gate: whitespace only");
   if (line.includes("\n")) throw new Error("gate: must be one line");
+  if (line !== line.trim()) throw new Error("gate: stray outer whitespace");
 }
+
+// Exact-output lock: the gate-proven line is 74 chars. If a future
+// edit changes a single character, fail loudly instead of shipping
+// an untested variant under Force_Last.
+const EXPECTED =
+  "47 tabs for one typo. I found it at tab 12. The other 35 are the cover-up.";
+if (WINNER !== EXPECTED) throw new Error("winner drifted from gate-proven text");
+if ([...WINNER].length !== 74) throw new Error("winner length drifted");
 
 if (FOUND_AT_TAB + COVER_UP_TABS !== TOTAL_TABS) {
   throw new Error("tab arithmetic broken");
